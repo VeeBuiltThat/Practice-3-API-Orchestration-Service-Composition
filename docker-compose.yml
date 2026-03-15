@@ -1,0 +1,96 @@
+services:
+  payment:
+    build: ./mock-services/payment
+    container_name: p3-payment
+    ports:
+      - "4001:4001"
+    environment:
+      PORT: 4001
+      PAYMENT_FAIL_MODE: ${PAYMENT_FAIL_MODE:-never}
+      PAYMENT_REFUND_FAIL_MODE: ${PAYMENT_REFUND_FAIL_MODE:-never}
+    volumes:
+      - ./mock-services/payment/data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4001/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  inventory:
+    build: ./mock-services/inventory
+    container_name: p3-inventory
+    ports:
+      - "4002:4002"
+    environment:
+      PORT: 4002
+      INVENTORY_FAIL_MODE: ${INVENTORY_FAIL_MODE:-never}
+      INVENTORY_RELEASE_FAIL_MODE: ${INVENTORY_RELEASE_FAIL_MODE:-never}
+    volumes:
+      - ./mock-services/inventory/data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4002/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  shipping:
+    build: ./mock-services/shipping
+    container_name: p3-shipping
+    ports:
+      - "4003:4003"
+    environment:
+      PORT: 4003
+      SHIPPING_FAIL_MODE: ${SHIPPING_FAIL_MODE:-never}
+      SHIPPING_DELAY_MS: ${SHIPPING_DELAY_MS:-0}
+    volumes:
+      - ./mock-services/shipping/data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4003/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  notification:
+    build: ./mock-services/notifications
+    container_name: p3-notification
+    ports:
+      - "4004:4004"
+    environment:
+      PORT: 4004
+      NOTIFICATION_FAIL_MODE: ${NOTIFICATION_FAIL_MODE:-never}
+    volumes:
+      - ./mock-services/notifications/data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4004/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  orchestrator:
+    build: ./orchestrator
+    container_name: p3-orchestrator
+    ports:
+      - "3000:3000"
+    environment:
+      ORCHESTRATOR_PORT: ${ORCHESTRATOR_PORT:-3000}
+      PAYMENT_URL: ${PAYMENT_URL:-http://payment:4001}
+      INVENTORY_URL: ${INVENTORY_URL:-http://inventory:4002}
+      SHIPPING_URL: ${SHIPPING_URL:-http://shipping:4003}
+      NOTIFICATION_URL: ${NOTIFICATION_URL:-http://notification:4004}
+      REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-2500}
+    volumes:
+      - ./orchestrator/data:/data
+    depends_on:
+      payment:
+        condition: service_healthy
+      inventory:
+        condition: service_healthy
+      shipping:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

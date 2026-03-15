@@ -1,0 +1,17 @@
+{
+  "name": "shipping-timeout",
+  "idempotencyKey": "idem-ship-timeout-001",
+  "payload": {
+    "orderId": "ord-ship-timeout-001",
+    "customerId": "cust-4",
+    "recipient": "student@example.test",
+    "items": [
+      { "sku": "p-400", "quantity": 1, "price": 99.0 }
+    ],
+    "amount": 99.0
+  },
+  "expected": {
+    "httpStatus": 504,
+    "code": "timeout"
+  }
+}
